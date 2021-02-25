@@ -1,34 +1,50 @@
 /*
- * GTM Induction Driver
+ *  GTM Induction Driver
  *
- * Created: 24.02.2021
- * Author : Coskun ERGAN
+ *  Created on: Feb 25, 2021
+ *
+ *  Author: Coskun ERGAN
  */
 
 #include <string.h>
 #include <stdio.h>
 #include "sam.h"
-#include "plib_port.h"
+#include "define.h"
 
 /**************************************/
 /**************************************/
 /**************************************/
-void DelayMs(uint32_t ms)
+void DelayUs(volatile uint32_t ms)
 {
-    volatile uint32_t t;
-    for(t = 0; t < 1000; t++)
-    {
-        __NOP();
-    }
+    ms >>= 3;
+    while(ms--);
 }
 /**************************************/
 int main(void)
 {
-    PORT_GroupOutputEnable(PORT_GROUP_0, PORT_PA28);
+    DelayUs(100);
+
+    WDT_INIT();
+
+    RESET_PIN_ASSIGNED_IO(); // RESET pin disable for GPIO.
+
+    PIN_OUTPUT(ENB_PIN);
+    PIN_OUTPUT(SEL1_PIN);
+    PIN_OUTPUT(SEL2_PIN);
+
+    for(int i = 0; i < 15; i++)
+    {
+        DelayUs(30000);
+        PIN_TOGGLE(SEL1_PIN);
+        WDT_CLEAR();
+    }
+
     while(1)
     {
-        DelayMs(100);
-				PORT_GroupToggle(PORT_GROUP_0, PORT_PA28);			
+        WDT_CLEAR();
+        DelayUs(200000);
+        PIN_TOGGLE(SEL1_PIN);
+        PIN_TOGGLE(ENB_PIN);
     }
 }
 /**************************************/

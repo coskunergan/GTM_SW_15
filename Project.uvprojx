@@ -134,11 +134,11 @@
             <RunIndependent>0</RunIndependent>
             <UpdateFlashBeforeDebugging>1</UpdateFlashBeforeDebugging>
             <Capability>1</Capability>
-            <DriverSelection>-1</DriverSelection>
+            <DriverSelection>4096</DriverSelection>
           </Flash1>
           <bUseTDR>1</bUseTDR>
           <Flash2>BIN\UL2CM3.DLL</Flash2>
-          <Flash3></Flash3>
+          <Flash3>"" ()</Flash3>
           <Flash4></Flash4>
           <pFcarmOut></pFcarmOut>
           <pFcarmGrp></pFcarmGrp>
@@ -381,6 +381,18 @@
       <Groups>
         <Group>
           <GroupName>Startup</GroupName>
+          <Files>
+            <File>
+              <FileName>system_samd10d14as.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\src\system_samd10d14as.c</FilePath>
+            </File>
+            <File>
+              <FileName>startup_samd10d14as.s</FileName>
+              <FileType>2</FileType>
+              <FilePath>.\src\startup_samd10d14as.s</FilePath>
+            </File>
+          </Files>
         </Group>
         <Group>
           <GroupName>User</GroupName>
@@ -390,11 +402,6 @@
               <FileType>1</FileType>
               <FilePath>.\src\main.c</FilePath>
             </File>
-            <File>
-              <FileName>plib_port.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\src\plib_port.c</FilePath>
-            </File>
           </Files>
         </Group>
         <Group>
@@ -402,9 +409,6 @@
         </Group>
         <Group>
           <GroupName>::CMSIS</GroupName>
-        </Group>
-        <Group>
-          <GroupName>::Device</GroupName>
         </Group>
       </Groups>
     </Target>
@@ -419,12 +423,6 @@
           <targetInfo name="Debug"/>
         </targetInfos>
       </component>
-      <component Cclass="Device" Cgroup="Startup" Cvendor="Microchip" Cversion="2.5.0" condition="ATSAMD10D14AS">
-        <package name="SAMD10_DFP" schemaVersion="1.3" url="https://packs.download.microchip.com/" vendor="Microchip" version="2.5.64"/>
-        <targetInfos>
-          <targetInfo name="Debug"/>
-        </targetInfos>
-      </component>
     </components>
     <files>
       <file attr="config" category="source" condition="Compiler ARMCC" name="Device\SAMD10\Source\ARM\startup_SAMD10.s" version="1.0.0">
@@ -434,12 +432,10 @@
         <targetInfos/>
       </file>
       <file attr="config" category="source" condition="ARMCC Exe" name="armcc\armcc\startup_samd10d14as.s" version="2.5.0">
-        <instance index="0">RTE\Device\ATSAMD10D14AS\startup_samd10d14as.s</instance>
+        <instance index="0" removed="1">RTE\Device\ATSAMD10D14AS\startup_samd10d14as.s</instance>
         <component Cclass="Device" Cgroup="Startup" Cvendor="Microchip" Cversion="2.5.0" condition="ATSAMD10D14AS"/>
         <package name="SAMD10_DFP" schemaVersion="1.3" url="https://packs.download.microchip.com/" vendor="Microchip" version="2.5.64"/>
-        <targetInfos>
-          <targetInfo name="Debug"/>
-        </targetInfos>
+        <targetInfos/>
       </file>
       <file attr="config" category="source" name="Device\SAMD10\Source\system_samd10.c" version="1.0.0">
         <instance index="0" removed="1">RTE\Device\ATSAMD10D14AS\system_samd10.c</instance>
@@ -448,12 +444,10 @@
         <targetInfos/>
       </file>
       <file attr="config" category="source" condition="ARMCC Exe" name="armcc\system_samd10d14as.c" version="2.5.0">
-        <instance index="0">RTE\Device\ATSAMD10D14AS\system_samd10d14as.c</instance>
+        <instance index="0" removed="1">RTE\Device\ATSAMD10D14AS\system_samd10d14as.c</instance>
         <component Cclass="Device" Cgroup="Startup" Cvendor="Microchip" Cversion="2.5.0" condition="ATSAMD10D14AS"/>
         <package name="SAMD10_DFP" schemaVersion="1.3" url="https://packs.download.microchip.com/" vendor="Microchip" version="2.5.64"/>
-        <targetInfos>
-          <targetInfo name="Debug"/>
-        </targetInfos>
+        <targetInfos/>
       </file>
     </files>
   </RTE>
