@@ -50,4 +50,3 @@
 #define SEL1_PIN  		PORT_PA22
 #define SEL2_PIN  		PORT_PA23
 //--------------------------
-

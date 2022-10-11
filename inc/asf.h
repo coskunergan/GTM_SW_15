@@ -87,4 +87,7 @@
 // From module: SYSTEM - Reset Management for SAM D20/D21/R21/D09/D10/D11/DA/HA
 #include <reset.h>
 
+// From module: WDT
+#include <wdt.h>
+
 #endif // ASF_H

@@ -26,6 +26,7 @@ set(SRC_FILES
         "common/utils/interrupt/interrupt_sam_nvic.c"
         "common/boards/user_board/init.c"
         "sam0/drivers/port/port.c"
+        "sam0/drivers/wdt/wdt.c"
         "sam0/drivers/system/clock/clock_samd09_d10_d11/clock.c"
         "sam0/drivers/system/clock/clock_samd09_d10_d11/gclk.c"
         "sam0/drivers/system/interrupt/system_interrupt.c"
@@ -44,6 +45,7 @@ target_compile_definitions(${EXECUTABLE} PRIVATE
                 -D ARM_MATH_CM0PLUS=true
                 -D BOARD=USER_BOARD
                 -D __SAMD10D14AS__
+                -D WDT_CALLBACK_MODE=false
 		-DCOMPILER_CLASSB_FLASH_END_ADDRES=${COMPILER_CLASSB_FLASH_END_ADDRES}   		
         )
 
@@ -54,6 +56,7 @@ target_include_directories(${EXECUTABLE} PRIVATE
         "common/boards/user_board"
         "common/boards/user_board/board_config"
         "common/utils"
+        "sam0/drivers/wdt"
         "sam0/drivers/port"
         "sam0/drivers/system"
         "sam0/drivers/system/clock"
