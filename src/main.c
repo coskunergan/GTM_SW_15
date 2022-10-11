@@ -6,50 +6,38 @@
  *  Author: Coskun ERGAN
  */
 
-#include <string.h>
-#include <stdio.h>
-#include "sam.h"
+#include <asf.h>
 #include "define.h"
 
 /**************************************/
 /**************************************/
 /**************************************/
-void DelayUs(volatile uint32_t ms)
+void SysTick_Handler(void)
 {
-    ms >>= 3;
-    while(ms--);
+	port_pin_toggle_output_level(LED_0_PIN);
+}
+/**************************************/
+static void config_led(void)
+{
+	struct port_config pin_conf;
+	port_get_config_defaults(&pin_conf);
+
+	pin_conf.direction  = PORT_PIN_DIR_OUTPUT;
+	port_pin_set_config(LED_0_PIN, &pin_conf);
+	port_pin_set_output_level(LED_0_PIN, LED_0_INACTIVE);
 }
 /**************************************/
 int main(void)
 {
-    DelayUs(100);
+	system_init();
 
-    WDT_INIT();
+	/*Configure system tick to generate periodic interrupts */
+	SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0)/1);
 
-    RESET_PIN_ASSIGNED_IO(); // RESET pin disable for GPIO.
+	config_led();
 
-    PIN_OUTPUT(ENB_PIN);
-    PIN_OUTPUT(SEL1_PIN);
-    PIN_OUTPUT(SEL2_PIN);
-
-    for(int i = 0; i < 15; i++)
-    {
-        DelayUs(30000);
-        PIN_TOGGLE(SEL1_PIN);
-        WDT_CLEAR();
-    }
-
-    //((sysctrl_registers_t *)SYSCTRL_BASE_ADDRESS)->SYSCTRL_OSC8M = SYSCTRL_OSC8M_ENABLE(0);
-		//((sysctrl_registers_t *)SYSCTRL_BASE_ADDRESS)->SYSCTRL_OSC8M = SYSCTRL_OSC8M_PRESC(SYSCTRL_OSC8M_PRESC_3);
-		//((sysctrl_registers_t *)SYSCTRL_BASE_ADDRESS)->SYSCTRL_OSC8M = SYSCTRL_OSC8M_ENABLE(1);
-
-    while(1)
-    {
-        WDT_CLEAR();
-        DelayUs(200000);
-        PIN_TOGGLE(SEL1_PIN);
-        PIN_TOGGLE(ENB_PIN);
-    }
+	while (true) {
+	}
 }
 /**************************************/
 /**************************************/

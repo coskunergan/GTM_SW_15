@@ -1,0 +1,8 @@
+1) Vs code install
+2) Cortex-Debug Pluggin
+3) https://sourceforge.net/projects/mingw/
+	+mingw-devoloper-toolkit
+	+mingw32-base
+	+msys-base
+4) https://developer.arm.com/downloads/-/gnu-rm
+5) https://www.segger.com/downloads/jlink/

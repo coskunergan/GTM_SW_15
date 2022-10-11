@@ -1,0 +1,9 @@
+device ATSAMD10D14AS
+r
+#erase
+loadfile Output\Project.hex
+r
+st
+hwinfo
+g
+q

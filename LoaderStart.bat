@@ -1,0 +1,1 @@
+"C:\Program Files (x86)\SEGGER\JLink\JLink.exe" -device ATSAMD10D14AS -if SWD -speed 4000 -autoconnect 1 -CommanderScript flashonly.jlink
