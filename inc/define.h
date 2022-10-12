@@ -10,6 +10,9 @@
 #define SOFTWARE_VERSION  10
 #define HARDWARE_VERSION  10
 //--------------------------
+
+
+
 #define PIN_INPUT(pin)  	(((port_group_registers_t *)PORT_BASE_ADDRESS)->PORT_DIRCLR = pin)
 #define PIN_OUTPUT(pin)  	(((port_group_registers_t *)PORT_BASE_ADDRESS)->PORT_DIRSET = pin)
 

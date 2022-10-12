@@ -11,4 +11,7 @@
 #ifndef CONF_BOARD_H
 #define CONF_BOARD_H
 
+#define CONF_BOARD_ENABLE_USARTD0
+#define CONF_BOARD_ENABLE_USARTC0
+
 #endif // CONF_BOARD_H

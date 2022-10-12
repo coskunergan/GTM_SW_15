@@ -68,6 +68,14 @@
 // From module: Part identification macros
 #include <parts.h>
 
+// From module: SERCOM Callback API
+#include <sercom.h>
+#include <sercom_interrupt.h>
+
+// From module: SERCOM USART - Serial Communications (Callback APIs)
+#include <usart.h>
+#include <usart_interrupt.h>
+
 // From module: SYSTEM - Clock Management for SAMD09/D10
 #include <clock.h>
 #include <gclk.h>
@@ -89,5 +97,13 @@
 
 // From module: WDT
 #include <wdt.h>
+
+// From module: Standard serial I/O (stdio)
+#include <stdio_serial.h>
+
+// From module: USART - Univ. Syn Async Rec/Trans
+#include <serial.h>
+
+
 
 #endif // ASF_H

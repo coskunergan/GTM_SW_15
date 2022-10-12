@@ -25,8 +25,15 @@ set(SRC_FILES
         "src/main.c"
         "common/utils/interrupt/interrupt_sam_nvic.c"
         "common/boards/user_board/init.c"
+        #"common/services/serial/usart_serial.c"
+        "sam0/drivers/sercom/usart/usart.c"
+        "sam0/drivers/sercom/usart/usart_interrupt.c"
+        "sam0/drivers/sercom/sercom.c"
+        "sam0/drivers/sercom/sercom_interrupt.c"
         "sam0/drivers/port/port.c"
+        #"sam0/drivers/system/system_sam_b.c"
         "sam0/drivers/wdt/wdt.c"
+        #"sam0/drivers/uart/uart.c"
         "sam0/drivers/system/clock/clock_samd09_d10_d11/clock.c"
         "sam0/drivers/system/clock/clock_samd09_d10_d11/gclk.c"
         "sam0/drivers/system/interrupt/system_interrupt.c"
@@ -34,7 +41,7 @@ set(SRC_FILES
         "sam0/drivers/system/system.c"
         "sam0/utils/cmsis/samd10/source/gcc/startup_samd10.c"
         "sam0/utils/cmsis/samd10/source/system_samd10.c"
-        "sam0/utils/syscalls/gcc/syscalls.c"
+        "sam0/utils/syscalls/gcc/syscalls.c"        
         )
 
 # Build the executable based on the source files
@@ -46,6 +53,7 @@ target_compile_definitions(${EXECUTABLE} PRIVATE
                 -D BOARD=USER_BOARD
                 -D __SAMD10D14AS__
                 -D WDT_CALLBACK_MODE=false
+                -D USART_CALLBACK_MODE=true
 		-DCOMPILER_CLASSB_FLASH_END_ADDRES=${COMPILER_CLASSB_FLASH_END_ADDRES}   		
         )
 
@@ -53,10 +61,16 @@ target_compile_definitions(${EXECUTABLE} PRIVATE
 target_include_directories(${EXECUTABLE} PRIVATE
         "inc"
         "common/boards"
+        "common/services/serial"
+        #"common/services/serial/sam0_usart"
         "common/boards/user_board"
         "common/boards/user_board/board_config"
         "common/utils"
+        "common/utils/stdio"
         "sam0/drivers/wdt"
+        #"sam0/drivers/uart"
+        "sam0/drivers/sercom"
+        "sam0/drivers/sercom/usart"
         "sam0/drivers/port"
         "sam0/drivers/system"
         "sam0/drivers/system/clock"
@@ -69,10 +83,12 @@ target_include_directories(${EXECUTABLE} PRIVATE
         "sam0/drivers/system/reset"
         "sam0/drivers/system/reset/reset_sam_d_r_h"
         "sam0/utils"
+        "sam0/utils/stdio/stdio_serial"
         "sam0/utils/cmsis/samd10/include"
         "sam0/utils/cmsis/samd10/source"
         "sam0/utils/header_files"
         "sam0/utils/preprocessor"
+        #"sam0/utils/stdio/stdio_serial"
         "thirdparty/CMSIS/Include"
         )
 

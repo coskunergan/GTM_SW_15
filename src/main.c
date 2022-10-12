@@ -8,6 +8,7 @@
 
 #include <asf.h>
 #include "define.h"
+#include "conf_uart_serial.h"
 
 void DelayMs(volatile uint32_t ms);
 /**************************************/
@@ -15,7 +16,7 @@ void DelayMs(volatile uint32_t ms);
 /**************************************/
 void DelayMs(volatile uint32_t ms)
 {
-    ms = ms << 4;
+    ms <<= 10;
     while(ms--)
     {
         asm volatile("");
@@ -57,23 +58,73 @@ static void configure_wdt(void)
     wdt_reset_count();
 }
 /**************************************/
+static uint8_t rx_byte;
+
+static struct usart_module cdc_uart_module;
+
+/**************************************/
+static void usart_read_callback(const struct usart_module *const usart_module)
+{
+    usart_read_buffer_job(&cdc_uart_module, (uint8_t *)&rx_byte, 1);
+}
+/**************************************/
+static void usart_write_callback(const struct usart_module *const usart_module)
+{
+
+}
+/**************************************/
+static void configure_usart(void)
+{
+    struct usart_config usart_conf;
+
+    usart_get_config_defaults(&usart_conf);
+
+    usart_conf.parity = USART_PARITY_EVEN;
+    usart_conf.character_size = USART_CHARACTER_SIZE_8BIT;
+    usart_conf.stopbits = USART_STOPBITS_1;
+    usart_conf.mux_setting = CONF_STDIO_MUX_SETTING;
+    usart_conf.pinmux_pad0 = CONF_STDIO_PINMUX_PAD0;
+    usart_conf.pinmux_pad1 = CONF_STDIO_PINMUX_PAD1;
+    usart_conf.pinmux_pad2 = CONF_STDIO_PINMUX_PAD2;
+    usart_conf.pinmux_pad3 = CONF_STDIO_PINMUX_PAD3;
+    usart_conf.baudrate    = 9600;
+
+    usart_serial_init(&cdc_uart_module, CONF_STDIO_USART_MODULE, &usart_conf);
+
+    usart_enable(&cdc_uart_module);
+
+    usart_register_callback(&cdc_uart_module, (usart_callback_t)usart_read_callback, USART_CALLBACK_BUFFER_RECEIVED);
+
+    usart_enable_callback(&cdc_uart_module, USART_CALLBACK_BUFFER_RECEIVED);
+
+    usart_read_buffer_job(&cdc_uart_module, (uint8_t *)&rx_byte, 1);
+
+    usart_serial_write_packet(&cdc_uart_module, (uint8_t *)"\r\nRestart\r\n", 11);// TEST
+
+    usart_register_callback(&cdc_uart_module, (usart_callback_t)usart_write_callback, USART_CALLBACK_BUFFER_TRANSMITTED);
+
+    usart_enable_callback(&cdc_uart_module, USART_CALLBACK_BUFFER_TRANSMITTED);
+
+    NVIC_SetPriority(SERCOM1_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_3);	 // low prio.
+
+}
+/**************************************/
 int main(void)
 {
     configure_wdt();
 
-    DelayMs(400);
-	
-	wdt_reset_count();
+    DelayMs(1); // 100mSn
 
     system_init();
 
     uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
     *ptr |= 0x1;
 
-    /*Configure system tick to generate periodic interrupts */
-    SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 1);
-
     config_led();
+
+    configure_usart();
+
+    SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 10);
 
     while(true)
     {
