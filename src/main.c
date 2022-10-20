@@ -16,7 +16,9 @@ void DelayMs(volatile uint32_t ms);
 /**************************************/
 void DelayMs(volatile uint32_t ms)
 {
-    ms <<= 10;
+    ms <<= 12;
+    ms *= 5;
+    ms /= 4;
     while(ms--)
     {
         asm volatile("");
@@ -66,6 +68,10 @@ static struct usart_module cdc_uart_module;
 static void usart_read_callback(const struct usart_module *const usart_module)
 {
     usart_read_buffer_job(&cdc_uart_module, (uint8_t *)&rx_byte, 1);
+
+    rx_byte++;
+
+    usart_serial_write_packet(&cdc_uart_module, (uint8_t *)&rx_byte, 1);// TEST
 }
 /**************************************/
 static void usart_write_callback(const struct usart_module *const usart_module)
@@ -99,21 +105,18 @@ static void configure_usart(void)
 
     usart_read_buffer_job(&cdc_uart_module, (uint8_t *)&rx_byte, 1);
 
-    usart_serial_write_packet(&cdc_uart_module, (uint8_t *)"\r\nRestart\r\n", 11);// TEST
-
     usart_register_callback(&cdc_uart_module, (usart_callback_t)usart_write_callback, USART_CALLBACK_BUFFER_TRANSMITTED);
 
     usart_enable_callback(&cdc_uart_module, USART_CALLBACK_BUFFER_TRANSMITTED);
 
     NVIC_SetPriority(SERCOM1_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_3);	 // low prio.
-
 }
 /**************************************/
 int main(void)
 {
-    configure_wdt();
+    DelayMs(4); //~100mSn
 
-    DelayMs(1); // 100mSn
+    configure_wdt();
 
     system_init();
 
@@ -124,7 +127,12 @@ int main(void)
 
     configure_usart();
 
-    SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 10);
+    //SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 10);
+    SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 50);
+
+    DelayMs(1);
+
+    usart_serial_write_packet(&cdc_uart_module, (uint8_t *)"\nRestart\n", 9);// TEST
 
     while(true)
     {
