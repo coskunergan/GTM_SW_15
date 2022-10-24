@@ -62,5 +62,6 @@ void vMBPortExitCritical(void);
 void vMBPortEventClose(void);
 void vMBPortSerialClose(void);
 void vMBPortTimerClose(void);
+void vMBPortTimersTick(void);
 
 #endif

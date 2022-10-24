@@ -38,70 +38,58 @@
 /* ----------------------- Defines ------------------------------------------*/
 //static struct tc_module tc2_instance;
 
-//static uint16_t Count_Value;
+uint32_t MB_Timer_Count;
+uint32_t MB_Timer_Period;
+static bool Timer_Enable_Flag;
 
 /* ----------------------- Static variables ---------------------------------*/
-//static uint32_t Timer_Period;
-//static uint8_t Timer_Sparse_Count;
 
 /******************************************************************/
-// static void tc_callback_to_timeout(struct tc_module *const module_inst)
-// {
-//     uint8_t bTaskWoken = MB_FALSE;
+void vMBPortTimersTick(void)
+{
+    uint8_t bTaskWoken = MB_FALSE;
 
-//     bTaskWoken = pxMBPortCBTimerExpired();
+    if(MB_Timer_Count)
+    {
+        if(--MB_Timer_Count == 0)
+        {
+            bTaskWoken = pxMBPortCBTimerExpired();
 
-//     if(bTaskWoken == MB_TRUE)
-//     {
-//         //msg.data = eMODBUS_TASKWOKEN;
-//     }
-
-//     tc_set_count_value(module_inst, Count_Value);
-// }
+            if(bTaskWoken == MB_TRUE)
+            {
+                //msg.data = eMODBUS_TASKWOKEN;
+            }
+        }
+    }
+}
 /******************************************************************/
 uint8_t xMBPortTimersInit(uint16_t usTim1Timerout50us)
 {
-    // struct tc_config config_tc;
-
-    // Count_Value = 0xFFFF - (usTim1Timerout50us * 50);
-
-    // tc_get_config_defaults(&config_tc);
-    // config_tc.clock_prescaler = TC_CLOCK_PRESCALER_DIV4; // 1MHz Timer each step 1 uS
-    // config_tc.counter_size    = TC_COUNTER_SIZE_16BIT;
-    // config_tc.counter_16_bit.value = Count_Value;
-
-    // tc_init(&tc2_instance, TC2, &config_tc);
-    // tc_enable(&tc2_instance);
-
-    // tc_register_callback(
-    //     &tc2_instance,
-    //     tc_callback_to_timeout,
-    //     TC_CALLBACK_OVERFLOW);
-    // tc_enable_callback(&tc2_instance, TC_CALLBACK_OVERFLOW);
-
-    // NVIC_SetPriority(TC2_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_3);	 // low prio.
-
+    MB_Timer_Count = 0;
+    MB_Timer_Period = usTim1Timerout50us >= 40 ? usTim1Timerout50us / 40 : 2;
     return MB_TRUE;
 }
 
 void vMBPortTimersEnable()
 {
-    // tc_set_count_value(&tc2_instance, 0);
-    // tc_start_counter(&tc2_instance);
+    Timer_Enable_Flag = true;
+    MB_Timer_Count = MB_Timer_Period;
 }
 
 void vMBPortTimersDisable()
 {
-    //tc_stop_counter(&tc2_instance);
+    Timer_Enable_Flag = false;
+    MB_Timer_Count = 0;
 }
 
 void vMBPortTimerClose(void)
 {
-    //tc_stop_counter(&tc2_instance);
+    Timer_Enable_Flag = false;
+    MB_Timer_Count = 0;
 }
 
 void vMBPortTimersDelay(uint16_t usTimeOutMS)
 {
-    //delay_ms(usTimeOutMS);
+
 }
 

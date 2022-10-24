@@ -77,6 +77,7 @@ void Modbus_Hw_SendByte(uint8_t byte);
 uint8_t Modbus_Hw_GetByte(void);
 void Procces_Modbus(void);
 void Init_Modbus(void);
+void Ms_Tick_Modbus(void);
 eMBErrorCode eMB_AddReadOnlyReg(void *pucRegBuffer, uint16_t usAddress, uint16_t usNRegs);
 eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_t usNRegs);
 eMBErrorCode eMB_DeleteRegister(uint16_t usAddress, uint16_t usNRegs);
