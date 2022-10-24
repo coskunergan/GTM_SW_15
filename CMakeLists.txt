@@ -42,6 +42,20 @@ set(SRC_FILES
         "sam0/utils/cmsis/samd10/source/gcc/startup_samd10.c"
         "sam0/utils/cmsis/samd10/source/system_samd10.c"
         "sam0/utils/syscalls/gcc/syscalls.c"        
+        "thirdparty/modbus/lib_modbus.c"
+        "thirdparty/modbus/hw_modbus.c"
+        "thirdparty/modbus/modbus/rtu/mbcrc.c"
+        "thirdparty/modbus/modbus/rtu/mbrtu.c"
+        "thirdparty/modbus/port/portevent.c"
+        "thirdparty/modbus/port/portserial.c"
+        "thirdparty/modbus/port/porttimer.c"
+        "thirdparty/modbus/port/portother.c"
+        "thirdparty/modbus/modbus/mb.c"
+        "thirdparty/modbus/modbus/functions/mbutils.c"        
+        "thirdparty/modbus/modbus/functions/mbfuncholding.c"
+        "thirdparty/modbus/modbus/functions/mbfuncinput.c"        
+        "thirdparty/modbus/modbus/functions/mbfunccoils.c"        
+        "thirdparty/modbus/modbus/functions/mbfuncother.c"              
         )
 
 # Build the executable based on the source files
@@ -90,13 +104,17 @@ target_include_directories(${EXECUTABLE} PRIVATE
         "sam0/utils/preprocessor"
         #"sam0/utils/stdio/stdio_serial"
         "thirdparty/CMSIS/Include"
+        "thirdparty/modbus/include"
+        "thirdparty/modbus/port"
+        "thirdparty/modbus/rtu"
+        "thirdparty/modbus"
         )
 
 # Compiler options
 target_compile_options(${EXECUTABLE} PRIVATE
         -mcpu=cortex-m0plus
         -mthumb
-        -O0
+        -O1
         -g3 -MD -MP -MQ  
         -Wall -Wstrict-prototypes -Wmissing-prototypes -Wpointer-arith -std=gnu99 
         -fno-strict-aliasing -ffunction-sections -fdata-sections -Wchar-subscripts -Wcomment -Wformat=2 -Wimplicit-int -Wmain 

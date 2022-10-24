@@ -115,13 +115,15 @@ static void configure_usart(void)
 int main(void)
 {
     DelayMs(16); //~100mSn
- 
+
     configure_wdt();
 
     system_init();
 
     //uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
     //*ptr |= 0x1;
+
+    Init_Modbus();
 
     config_led();
 

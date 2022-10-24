@@ -104,6 +104,7 @@
 // From module: USART - Univ. Syn Async Rec/Trans
 #include <serial.h>
 
+#include "lib_modbus.h"
 
 
 #endif // ASF_H
