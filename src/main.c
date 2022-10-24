@@ -114,21 +114,22 @@ static void configure_usart(void)
 /**************************************/
 int main(void)
 {
-    DelayMs(4); //~100mSn
-
+    DelayMs(16); //~100mSn
+ 
     configure_wdt();
 
     system_init();
 
-    uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
-    *ptr |= 0x1;
+    //uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
+    //*ptr |= 0x1;
 
     config_led();
 
-    configure_usart();
-
-    //SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 10);
     SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 50);
+
+    DelayMs(100);
+
+    configure_usart();
 
     DelayMs(1);
 
