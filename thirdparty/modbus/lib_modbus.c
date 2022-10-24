@@ -63,9 +63,14 @@ eMBErrorCode eMBRegInputCB(uint8_t *pucRegBuffer, uint16_t usAddress, uint16_t u
 eMBErrorCode eMBRegHoldingCB(uint8_t *pucRegBuffer, uint16_t usAddress, uint16_t usNRegs, eMBRegisterMode eMode)
 {
     eMBErrorCode eStatus = MB_ENOERR;
+    uint16_t temp;
     uint16_t iRegIndex;
 
-    if((usAddress >= REG_HOLDING_START) && (usAddress + usNRegs <= REG_HOLDING_START + REG_HOLDING_NREGS))
+#if REG_HOLDING_START > 0
+    if((usAddress >= REG_HOLDING_START) && (usAddress /*+ usNRegs*/ <= REG_HOLDING_START + REG_HOLDING_NREGS))
+#else
+    if(usAddress /*+ usNRegs*/ <= REG_HOLDING_START + REG_HOLDING_NREGS)
+#endif
     {
         iRegIndex = (uint16_t)(usAddress - usRegHoldingStart);
         switch(eMode)
@@ -95,7 +100,7 @@ eMBErrorCode eMBRegHoldingCB(uint8_t *pucRegBuffer, uint16_t usAddress, uint16_t
                 //osKernelLock();
                 while(usNRegs > 0)
                 {
-                    if(usRegHoldingBuf[iRegIndex] != NULL)
+                    if((usRegHoldingBuf[iRegIndex] != NULL) && (iRegIndex != REG_HOLDING_NREGS - 1))
                     {
                         *usRegHoldingBuf[iRegIndex] = *pucRegBuffer++ << 8;
                         *usRegHoldingBuf[iRegIndex] |= *pucRegBuffer++;
@@ -103,6 +108,20 @@ eMBErrorCode eMBRegHoldingCB(uint8_t *pucRegBuffer, uint16_t usAddress, uint16_t
                     else
                     {
                         //eStatus = MB_ENOREG;
+                        //--------------------------
+                        if(iRegIndex == REG_HOLDING_NREGS - 1)
+                        {
+                            while(usNRegs > 0)
+                            {
+                                temp = (*pucRegBuffer++ << 8);
+                                temp |= *pucRegBuffer++;
+                                usRegHoldingBuf[iRegIndex] = (uint16_t *)(uintptr_t) temp;
+                                iRegIndex--;
+                                usNRegs--;
+                            }
+                            usNRegs = 1;
+                        }
+                        //--------------------------
                     }
                     iRegIndex++;
                     usNRegs--;
