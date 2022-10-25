@@ -15,10 +15,10 @@ extern "C" {
 
 #include <asf.h>
 
-#define REG_INPUT_START                 ( 50 )
-#define REG_INPUT_NREGS                 ( 64 )
+#define REG_INPUT_START                 ( 51 )
+#define REG_INPUT_NREGS                 ( 16 )
 
-#define REG_HOLDING_START               ( 1 )
+#define REG_HOLDING_START               ( 0 )
 #define REG_HOLDING_NREGS               ( 32 )
 
 #define BAUDRATE_ERROR_CORRECT          ( 0 ) // +-% percent 
@@ -75,8 +75,8 @@ void Modbus_Hw_Tx_State(uint8_t state);
 void Modbus_Hw_Disable(void);
 void Modbus_Hw_SendByte(uint8_t byte);
 uint8_t Modbus_Hw_GetByte(void);
-void Procces_Modbus(void);
-void Init_Modbus(void);
+void Modbus_Procces(void);
+void Modbus_Init(void);
 void Ms_Tick_Modbus(void);
 eMBErrorCode eMB_AddReadOnlyReg(void *pucRegBuffer, uint16_t usAddress, uint16_t usNRegs);
 eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_t usNRegs);

@@ -8,7 +8,6 @@
 
 #include <asf.h>
 #include "define.h"
-#include "conf_uart_serial.h"
 
 uint16_t tst_counter;
 
@@ -31,14 +30,17 @@ void SysTick_Handler(void)
 {
     static uint8_t count = 0;
 
-    if((count++ % 100) == 0)
+    if((++count % 100) == 0)
     {
+        count = 0;
         port_pin_toggle_output_level(LED_0_PIN);
     }
     Ms_Tick_Modbus();
+
+    QC_SystemTickISR();
 }
 /**************************************/
-static void config_led(void)
+static void GPIO_Init(void)
 {
     struct port_config pin_conf;
     port_get_config_defaults(&pin_conf);
@@ -48,7 +50,7 @@ static void config_led(void)
     port_pin_set_output_level(LED_0_PIN, LED_0_INACTIVE);
 }
 /**************************************/
-static void configure_wdt(void)
+static void WDT_Init(void)
 {
     struct wdt_conf config_wdt;
 
@@ -68,24 +70,38 @@ static void configure_wdt(void)
     wdt_reset_count();
 }
 /**************************************/
+static void Timer_Init(void)
+{
+
+}
+/**************************************/
+static void Adc_Init(void)
+{
+
+}
+/**************************************/
 int main(void)
 {
     DelayMs(16); //~100mSn
 
-    configure_wdt();
+    WDT_Init();
 
-    system_init();
+    system_init();    
 
-    //uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
-    //*ptr |= 0x1;
+    GPIO_Init();
 
-    Init_Modbus();
+    Modbus_Init();    
 
-    config_led();
+    Adc_Init();
+
+    Timer_Init();    
 
     SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 1000);
 
     eMB_AddReadWriteReg((void *)&tst_counter, 1, 1); //Test
+
+    //uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
+    //*ptr |= 0x1;
 
     while(true)
     {
@@ -93,7 +109,9 @@ int main(void)
 
         wdt_reset_count();
 
-        Procces_Modbus();
+        Modbus_Procces();
+
+        QC_RunTime_Procces();
     }
 }
 /**************************************/

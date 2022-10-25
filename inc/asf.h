@@ -106,5 +106,6 @@
 
 #include "lib_modbus.h"
 
+#include "quasi_controller.h"
 
 #endif // ASF_H

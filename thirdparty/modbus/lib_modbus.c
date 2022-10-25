@@ -233,7 +233,7 @@ eMBErrorCode eMB_AddReadWriteReg(void *pucRegBuffer, uint16_t usAddress, uint16_
 //    return eStatus;
 //}
 /*********************************************************/
-void Init_Modbus(void)
+void Modbus_Init(void)
 {
     if(MB_ENOERR != eMBInit(MB_RTU, 1, 1, BAUD_CORRECTION(38400), MB_PAR_EVEN))
     {
@@ -258,7 +258,7 @@ void Init_Modbus(void)
     }
 }
 /*********************************************************/
-void Procces_Modbus(void)
+void Modbus_Procces(void)
 {
     eMBPoll();
 }

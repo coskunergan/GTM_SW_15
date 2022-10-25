@@ -7,7 +7,7 @@ set(CMAKE_VERBOSE_MAKEFILE ON)
 set(CMAKE_TOOLCHAIN_FILE ${CMAKE_SOURCE_DIR}/arm-none-eabi-gcc.cmake)
 
 # Setup project, output and linker file
-project(Project)
+project(Project LANGUAGES C CXX)
 
 set(CMAKE_BUILD_TYPE "Debug")
 set(EXECUTABLE ${PROJECT_NAME}.elf)
@@ -23,13 +23,14 @@ message(STATUS "CMAKE_TOOLCHAIN_FILE is: ${CMAKE_TOOLCHAIN_FILE}")
 # List of source files
 set(SRC_FILES        
         "src/main.c"
+        "src/quasi_controller.c"
         "common/utils/interrupt/interrupt_sam_nvic.c"
         "common/boards/user_board/init.c"
         #"common/services/serial/usart_serial.c"
         "sam0/drivers/sercom/usart/usart.c"
         "sam0/drivers/sercom/usart/usart_interrupt.c"
         "sam0/drivers/sercom/sercom.c"
-        "sam0/drivers/sercom/sercom_interrupt.c"
+        "sam0/drivers/sercom/sercom_interrupt.c" 
         "sam0/drivers/port/port.c"
         #"sam0/drivers/system/system_sam_b.c"
         "sam0/drivers/wdt/wdt.c"
