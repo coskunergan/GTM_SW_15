@@ -11,7 +11,7 @@
 #include <stdbool.h>
 #include "quasi_controller.h"
 
-ADC_t Adc_Index;
+static ADC_t Adc_Index;
 
 static uint16_t RmsCalcTimer;
 static uint32_t RmsCurrentSum;
@@ -26,17 +26,12 @@ static uint16_t RmsVce;
 static uint16_t RmsNtcCooler;
 static uint16_t RmsNtcPlate;
  
-static uint16_t DebugPort1;
-static uint16_t DebugPort2;
-static uint16_t DebugPort3;
-static uint16_t DebugPort4;
- 
 static uint16_t *PulseWidth;
 static uint16_t SetPower;
 static uint16_t ActivePower;
-static uint8_t *PulseTrigger;
-static uint8_t MagneticLevel;
-static uint8_t FanLevel;
+//static uint8_t *PulseTrigger;
+//static uint8_t MagneticLevel;
+//static uint8_t FanLevel;
 
 PI_Controller PI_Isense =
 {
@@ -120,7 +115,7 @@ int32_t QC_PI_Interger_Update(PI_Controller *pi, int32_t setpoint, int32_t measu
     return pi->out / PI_MULT;
 }
 /******************************************************************/
-void QC_Init()
+void QC_Init(void)
 {
     RmsCalcTimer = (uint16_t)(RMS_CALC_PERIOD / TICK_PERIOD);
 }
@@ -130,7 +125,7 @@ void QC_RunTime_Procces(void)
     return;
 }
 /******************************************************************/
-void QC_SystemTickISR()
+void QC_SystemTickISR(void)
 {
     uint16_t AvailablePowerCooler;
     uint16_t AvailablePowerPlate;
@@ -226,7 +221,7 @@ void QC_SystemTickISR()
     //=================================================
 }
 /******************************************************************/
-void QC_PulseFeedbackISR()
+void QC_PulseFeedbackISR(void)
 {
 
 }

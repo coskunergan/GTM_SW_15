@@ -32,6 +32,10 @@ set(SRC_FILES
         "sam0/drivers/sercom/sercom.c"
         "sam0/drivers/sercom/sercom_interrupt.c" 
         "sam0/drivers/port/port.c"
+        "sam0/drivers/adc/adc_sam_d_r_h/adc.c"
+        "sam0/drivers/adc/adc_sam_d_r_h/adc_callback.c"
+        "sam0/drivers/extint/extint_sam_d_r_h/extint.c"
+        "sam0/drivers/extint/extint_callback.c"    
         #"sam0/drivers/system/system_sam_b.c"
         "sam0/drivers/wdt/wdt.c"
         #"sam0/drivers/uart/uart.c"
@@ -68,7 +72,9 @@ target_compile_definitions(${EXECUTABLE} PRIVATE
                 -D BOARD=USER_BOARD
                 -D __SAMD10D14AS__
                 -D WDT_CALLBACK_MODE=false
+                -D ADC_CALLBACK_MODE=true
                 -D USART_CALLBACK_MODE=true
+                -D EXTINT_CALLBACK_MODE=true
 		-DCOMPILER_CLASSB_FLASH_END_ADDRES=${COMPILER_CLASSB_FLASH_END_ADDRES}   		
         )
 
@@ -97,6 +103,10 @@ target_include_directories(${EXECUTABLE} PRIVATE
         "sam0/drivers/system/power/power_sam_d_r_h"
         "sam0/drivers/system/reset"
         "sam0/drivers/system/reset/reset_sam_d_r_h"
+        "sam0/drivers/adc/adc_sam_d_r_h"
+        "sam0/drivers/adc"
+        "sam0/drivers/extint"        
+        "sam0/drivers/extint/module_config"        
         "sam0/utils"
         "sam0/utils/stdio/stdio_serial"
         "sam0/utils/cmsis/samd10/include"

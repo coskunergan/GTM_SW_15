@@ -11,7 +11,19 @@
 
 uint16_t tst_counter;
 
+struct extint_events extint_event_conf_chA;
+struct extint_events extint_event_conf_chB;
+//struct tc_module tc_instance;
+//struct tcc_module tcc_instance;
+static struct adc_module adc_instance;
+static struct adc_config conf_adc;
+
+static uint16_t raw_result;
+
 void DelayMs(volatile uint32_t ms);
+static void extint_A_callback(void) {}
+static void extint_B_callback(void) {}
+static void extint_HV_callback(void) {}
 /**************************************/
 /**************************************/
 /**************************************/
@@ -23,6 +35,138 @@ void DelayMs(volatile uint32_t ms)
     while(ms--)
     {
         asm volatile("");
+    }
+}
+/**************************************/
+static void adc_complete_callback(struct adc_module *const module)
+{
+    // static uint8_t Plate_Switch = 0;
+    // static ADC_List_t ADCs = ePNTC_ADC;
+    // ADC_List_t LastReadADC;
+    // volatile int32_t temp;
+
+    // Adc_Buffer[ADCs] = raw_result;
+    // if(ADCs == ePNTC_ADC)
+    // {
+    //     Plate_Switch++;
+    //     if(Plate_Switch == 127)
+    //     {
+    //         Adc_Plate_ChA = Adc_Buffer[ePNTC_ADC];
+    //         //PIN_LOW(PORT_PA23);
+    //         //PIN_OUTPUT(PORT_PA23);// coskun TEST
+    //         //PIN_INPUT(PORT_PA22);
+    //     }
+    //     else if(Plate_Switch == 255)
+    //     {
+    //         Adc_Plate_ChB = Adc_Buffer[ePNTC_ADC];
+    //         //PIN_LOW(PORT_PA22);
+    //         //PIN_OUTPUT(PORT_PA22);// coskun TEST
+    //         //PIN_INPUT(PORT_PA23);
+    //     }
+    // }
+    // LastReadADC = ADCs;
+    // ADCs++;
+    // ADCs %= NUMBEROFADC;
+    // switch(ADCs)
+    // {
+    //     case ePNTC_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN7);
+    //         break;
+    //     case eCURR1_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN2);
+    //         break;
+    //     case eVCE1_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN1);
+    //         break;
+    //     case eNTC1_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN0);
+    //         break;
+    //     case eVIN_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN6);
+    //         break;
+    //     case eCURR2_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN3);
+    //         break;
+    //     case eVCE2_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN4);
+    //         break;
+    //     case eNTC2_ADC:
+    //         adc_set_positive_input(&adc_instance, ADC_POSITIVE_INPUT_PIN5);
+    //         break;
+    //     default:
+    //         break;
+    // }
+    // if((ADCs == eCURR1_ADC) || (ADCs == eCURR2_ADC))
+    // {
+    //     adc_set_gain(&adc_instance, ADC_GAIN_FACTOR_8X);
+    // }
+    // else if((ADCs == eVCE1_ADC) || (ADCs == eVCE2_ADC))
+    // {
+    //     adc_set_gain(&adc_instance, ADC_GAIN_FACTOR_1X);
+    // }
+     adc_read_buffer_job(&adc_instance, &raw_result, 1);
+
+     raw_result++;
+    // //----------------------------
+    // switch(LastReadADC)
+    // {
+    //     case ePNTC_ADC:
+
+    //         break;
+    //     case eCURR1_ADC:
+    //         break;
+    //     case eVCE1_ADC:
+
+    //         break;
+    //     case eNTC1_ADC:
+
+    //         break;
+    //     case eVIN_ADC:
+
+    //         break;
+    //     case eCURR2_ADC:
+
+    //         break;
+    //     case eVCE2_ADC:
+
+    //         break;
+    //     case eNTC2_ADC:
+
+    //         break;
+    //     default:
+    //         break;
+    // }
+
+    // PIN_TOGGLE(PORT_PA16);
+}
+/******************************************************************/
+void EIC_Handler(void)
+{
+    if(EIC->INTFLAG.reg & (0x1 << 4)) // ChA Falling Trig Pin ISR
+    {
+        EIC->INTFLAG.reg = (0x1 << 4);
+        //ChA_FB_ISR();
+    }
+    else if(EIC->INTFLAG.reg & (0x1 << 7)) // ChB Falling Trig Pin ISR
+    {
+        EIC->INTFLAG.reg = (0x1 << 7);
+       // ChB_FB_ISR();
+    }
+    else if(EIC->INTFLAG.reg & (0x1 << 6)) // High Voltage Trig Pin ISR
+    {
+        EIC->INTFLAG.reg = (0x1 << 6);
+        //---------------
+        //HV_Dedect = 1;
+        //Emc_Stop = 1;
+
+        //PIN_HIGH(PORT_PA25);
+        (PORT->Group[0]).PMUX[12].reg = 0x0; // pin periph. off PA24
+        (PORT->Group[0]).PINCFG[25].reg = 0x0; // pin periph. off PA24
+
+        //PIN_HIGH(PORT_PA16);
+        (PORT->Group[0]).PMUX[8].reg = 0x0; // pin periph. off PA16
+        (PORT->Group[0]).PINCFG[16].reg = 0x0; // pin periph. off PA16
+        //---------------
     }
 }
 /**************************************/
@@ -70,6 +214,44 @@ static void WDT_Init(void)
     wdt_reset_count();
 }
 /**************************************/
+static void Extint_Init(void)
+{
+    struct extint_chan_conf eint_chan_conf;
+    extint_chan_get_config_defaults(&eint_chan_conf);
+
+    eint_chan_conf.gpio_pin           = PIN_PA24A_EIC_EXTINT4;
+    eint_chan_conf.gpio_pin_mux       = MUX_PA24A_EIC_EXTINT4;
+    eint_chan_conf.gpio_pin_pull      = EXTINT_PULL_UP;
+    eint_chan_conf.detection_criteria = EXTINT_DETECT_FALLING;
+    eint_chan_conf.filter_input_signal = true;
+    extint_chan_set_config(4, &eint_chan_conf);
+
+    eint_chan_conf.gpio_pin           = PIN_PA09A_EIC_EXTINT7;
+    eint_chan_conf.gpio_pin_mux       = MUX_PA09A_EIC_EXTINT7;
+    eint_chan_conf.gpio_pin_pull      = EXTINT_PULL_UP;
+    eint_chan_conf.detection_criteria = EXTINT_DETECT_FALLING;
+    eint_chan_conf.filter_input_signal = true;
+    extint_chan_set_config(7, &eint_chan_conf);
+
+//    eint_chan_conf.gpio_pin           = PIN_PA08A_EIC_EXTINT6;
+//    eint_chan_conf.gpio_pin_mux       = MUX_PA08A_EIC_EXTINT6;
+//    eint_chan_conf.gpio_pin_pull      = EXTINT_PULL_NONE;
+//    eint_chan_conf.detection_criteria = EXTINT_DETECT_FALLING;
+//    eint_chan_conf.filter_input_signal = true;
+//    extint_chan_set_config(6, &eint_chan_conf);
+
+    extint_register_callback(extint_A_callback, 4, EXTINT_CALLBACK_TYPE_DETECT);
+    extint_chan_enable_callback(4, EXTINT_CALLBACK_TYPE_DETECT);
+
+    extint_register_callback(extint_B_callback, 7, EXTINT_CALLBACK_TYPE_DETECT);
+    extint_chan_enable_callback(7, EXTINT_CALLBACK_TYPE_DETECT);
+
+    extint_register_callback(extint_HV_callback, 6, EXTINT_CALLBACK_TYPE_DETECT);
+    extint_chan_enable_callback(6, EXTINT_CALLBACK_TYPE_DETECT);
+
+    NVIC_SetPriority(EIC_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_0); // very high prio.
+}
+/**************************************/
 static void Timer_Init(void)
 {
 
@@ -77,7 +259,22 @@ static void Timer_Init(void)
 /**************************************/
 static void Adc_Init(void)
 {
+    adc_get_config_defaults(&conf_adc);
+    conf_adc.accumulate_samples = ADC_AVGCTRL_SAMPLENUM_1024;
+    //.divide_result = ADC_DIVIDE_RESULT_16;
+    conf_adc.resolution  = ADC_RESOLUTION_CUSTOM;
+    conf_adc.clock_source = GCLK_GENERATOR_0;
+    conf_adc.reference = ADC_REFERENCE_INT1V;
+    conf_adc.clock_prescaler = ADC_CLOCK_PRESCALER_DIV64;
+    conf_adc.positive_input = ADC_POSITIVE_INPUT_PIN7;
+    conf_adc.negative_input = ADC_NEGATIVE_INPUT_GND;
+    adc_init(&adc_instance, ADC, &conf_adc);
+    adc_enable(&adc_instance);
 
+    adc_register_callback(&adc_instance, (adc_callback_t)adc_complete_callback, ADC_CALLBACK_READ_BUFFER);
+    adc_enable_callback(&adc_instance, ADC_CALLBACK_READ_BUFFER);
+    adc_read_buffer_job(&adc_instance, &raw_result, 1);
+    NVIC_SetPriority(ADC_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_1); // high prio.
 }
 /**************************************/
 int main(void)
@@ -90,7 +287,9 @@ int main(void)
 
     GPIO_Init();
 
-    Modbus_Init();    
+    Modbus_Init();
+
+    Extint_Init();
 
     Adc_Init();
 
