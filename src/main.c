@@ -11,8 +11,23 @@
 #include "string.h"
 
 #define PWM_PERIOD_MAX    2500
+#define MB_CHANNEL_ADR_OFFSET   16
 
-uint16_t tst_counter;
+#define FB_ISR_PIN_A  PORT_PA24
+#define FB_ISR_PIN_B  PORT_PA09
+
+#define REG_PWM_PERIOD_A    tcc_instance.hw->COUNT.reg
+#define REG_PWM_PERIOD_B    tc_instance.hw->COUNT16.CC[0].reg
+
+#define REG_PULSE_WIDTH_A   tcc_instance.hw->COUNT.reg
+#define REG_PULSE_WIDTH_B   tc_instance.hw->COUNT16.CC[1].reg
+
+#define PWM_COUNTER_RESTART_A
+#define PWM_COUNTER_RESTART_B tc_instance.hw->COUNT16.CTRLBSET.reg = TC_CTRLBSET_CMD(TC_CTRLBSET_CMD_RETRIGGER_Val)
+
+uint16_t *SetPower[NUMBER_OF_CH];
+uint16_t *ActivePower[NUMBER_OF_CH];
+
 
 struct extint_events extint_event_conf_chA;
 struct extint_events extint_event_conf_chB;
@@ -59,6 +74,16 @@ void DelayMs(volatile uint32_t ms)
     {
         asm volatile("");
     }
+}
+/**************************************/
+static void ADC_Start_ChA(ADC_t adc)
+{
+
+}
+/**************************************/
+static void ADC_Start_ChB(ADC_t adc)
+{
+
 }
 /**************************************/
 static void adc_complete_callback(struct adc_module *const module)
@@ -204,7 +229,8 @@ void SysTick_Handler(void)
     }
     Ms_Tick_Modbus();
 
-    QC_SystemTickISR();
+    QC_SystemTickISR(CHA);
+    QC_SystemTickISR(CHB);
 }
 /**************************************/
 static void GPIO_Init(void)
@@ -428,35 +454,50 @@ static void Adc_Init(void)
 /**************************************/
 int main(void)
 {
-    DelayMs(16); //~100mSn
+    DelayMs(16);  //~100mSn
 
-    WDT_Init();
+    WDT_Init();    // %2 MEM
 
-    system_init();
+    system_init(); // %7 MEM
 
     GPIO_Init();
 
-    Modbus_Init();
+    Modbus_Init(); // %20 MEM
 
-    Extint_Init();
+    Extint_Init(); // %2 MEM
 
-    Adc_Init();
+    Adc_Init();    // %10 MEM
 
-    TimerA_Init();
+    TimerA_Init(); // %13 MEM
 
-    TimerB_Init();
-
+    TimerB_Init(); // %6 MEM
+    //--------
+    QC_ControlStructure control = {0};
+    control.QC_ADC_Start = ADC_Start_ChA;
+    control.PulseWidth = (uint16_t *)&REG_PULSE_WIDTH_A;
+    control.SetPower = &SetPower[CHA];
+    control.ActivePower = &ActivePower[CHA];
+    QC_Init(&control, CHA);
+    //--------
+    control.QC_ADC_Start = ADC_Start_ChB;
+    control.PulseWidth = (uint16_t *)&REG_PULSE_WIDTH_B;
+    control.SetPower = &SetPower[CHB];
+    control.ActivePower = &ActivePower[CHB];
+    QC_Init(&control, CHB);
+    //--------
     SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 1000);
-
-    eMB_AddReadWriteReg((void *)&tst_counter, 1, 1); //Test
-
+    uint8_t offset;
+    for(QC_Channel_t c = 0; c < NUMBER_OF_CH; c++)
+    {
+        offset = c * MB_CHANNEL_ADR_OFFSET;
+        eMB_AddReadWriteReg(SetPower[c], ++offset, 1);
+        eMB_AddReadWriteReg(ActivePower[c], ++offset, 1);
+    }
     //uint8_t *ptr = (uint8_t *)0x40000402; // RESET pin output
     //*ptr |= 0x1;
 
     while(true)
     {
-        tst_counter++;
-
         wdt_reset_count();
 
         Modbus_Procces();

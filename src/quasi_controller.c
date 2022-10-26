@@ -11,53 +11,9 @@
 #include <stdbool.h>
 #include "quasi_controller.h"
 
-static ADC_t Adc_Index;
+QC_DataStructure QC_Data[NUMBER_OF_CH];
 
-static uint16_t RmsCalcTimer;
-static uint32_t RmsCurrentSum;
-static uint32_t RmsVacSum;
-static uint32_t RmsVceSum;
-static uint32_t RmsNtcCoolerSum;
-static uint32_t RmsNtcPlateSum;
-static uint16_t RmsPower;
-static uint16_t RmsCurrent;
-static uint16_t RmsVac;
-static uint16_t RmsVce;
-static uint16_t RmsNtcCooler;
-static uint16_t RmsNtcPlate;
- 
-static uint16_t *PulseWidth;
-static uint16_t SetPower;
-static uint16_t ActivePower;
-//static uint8_t *PulseTrigger;
-//static uint8_t MagneticLevel;
-//static uint8_t FanLevel;
-
-PI_Controller PI_Isense =
-{
-    .Kp = 2, // 2
-    .Ki = 512, // 512 Value = 1/x
-    .limMin = PWM_WIDTH_MIN * PI_MULT,
-    .limMax = PWM_WIDTH_MAX * PI_MULT
-};
-
-PI_Controller PI_NTC_Cooler =
-{
-    .Kp = 2,
-    .Ki = 256,
-    .limMin = 0,
-    .limMax = POWER_SET_MAX * PI_MULT
-};
-
-PI_Controller PI_NTC_Plate =
-{
-    .Kp = 2,
-    .Ki = 256,
-    .limMin = 0,
-    .limMax = POWER_SET_MAX * PI_MULT
-};
-
-void (* QC_ADC_Start)(ADC_t adc);
+QC_ControlStructure QC_Control;
 
 /******************************************************************/
 /******************************************************************/
@@ -115,9 +71,28 @@ int32_t QC_PI_Interger_Update(PI_Controller *pi, int32_t setpoint, int32_t measu
     return pi->out / PI_MULT;
 }
 /******************************************************************/
-void QC_Init(void)
+void QC_Init(QC_ControlStructure *control, QC_Channel_t ch)
 {
-    RmsCalcTimer = (uint16_t)(RMS_CALC_PERIOD / TICK_PERIOD);
+    QC_Data[ch].QC_ADC_Start = control->QC_ADC_Start;
+    QC_Data[ch].PulseWidth = control->PulseWidth;
+    *(control->SetPower) = &QC_Data[ch].SetPower;
+    *(control->ActivePower) = &QC_Data[ch].ActivePower;
+    QC_Data[ch].RmsCalcTimer = (uint16_t)(RMS_CALC_PERIOD / TICK_PERIOD);
+
+    QC_Data[ch].PI_Isense.Kp = 2;
+    QC_Data[ch].PI_Isense.Ki = 512;
+    QC_Data[ch].PI_Isense.limMin = PWM_WIDTH_MIN * PI_MULT;
+    QC_Data[ch].PI_Isense.limMax = PWM_WIDTH_MAX * PI_MULT;
+
+    QC_Data[ch].PI_NTC_Cooler.Kp = 2;
+    QC_Data[ch].PI_NTC_Cooler.Ki = 256;
+    QC_Data[ch].PI_NTC_Cooler.limMin = 0;
+    QC_Data[ch].PI_NTC_Cooler.limMax = POWER_SET_MAX * PI_MULT;
+
+    QC_Data[ch].PI_NTC_Plate.Kp = 2;
+    QC_Data[ch].PI_NTC_Plate.Ki = 256;
+    QC_Data[ch].PI_NTC_Plate.limMin = 0;
+    QC_Data[ch].PI_NTC_Plate.limMax = POWER_SET_MAX * PI_MULT;
 }
 /******************************************************************/
 void QC_RunTime_Procces(void)
@@ -125,7 +100,7 @@ void QC_RunTime_Procces(void)
     return;
 }
 /******************************************************************/
-void QC_SystemTickISR(void)
+void QC_SystemTickISR(QC_Channel_t ch)
 {
     uint16_t AvailablePowerCooler;
     uint16_t AvailablePowerPlate;
@@ -142,83 +117,85 @@ void QC_SystemTickISR(void)
     // }
     //------TEST-------
     //=================================================
-    if(RmsCalcTimer == 0)
+    if(QC_Data[ch].RmsCalcTimer == 0)
     {
-        RmsCalcTimer = (uint16_t)(RMS_CALC_PERIOD / TICK_PERIOD);
+        QC_Data[ch].RmsCalcTimer = (uint16_t)(RMS_CALC_PERIOD / TICK_PERIOD);
         //---------------------------------------------
-        if(RmsCurrent == 0)
+        if(QC_Data[ch].RmsCurrent == 0)
         {
-            RmsCurrent = 1;
+            QC_Data[ch].RmsCurrent = 1;
         }
-        RmsCurrent = (RmsCurrent + ((RmsCurrentSum / ISENSE_RMS_SAMPLE_NUM) / RmsCurrent)) / 2;
+        QC_Data[ch].RmsCurrent = (QC_Data[ch].RmsCurrent + ((QC_Data[ch].RmsCurrentSum / ISENSE_RMS_SAMPLE_NUM) / QC_Data[ch].RmsCurrent)) / 2;
         //---------------------------------------------
-        if(RmsVac == 0)
+        if(QC_Data[ch].RmsVac == 0)
         {
-            RmsVac = 1;
+            QC_Data[ch].RmsVac = 1;
         }
-        RmsVac = (RmsVac + ((RmsVacSum / VAC_RMS_SAMPLE_NUM) / RmsVac)) / 2;
+        QC_Data[ch].RmsVac = (QC_Data[ch].RmsVac + ((QC_Data[ch].RmsVacSum / VAC_RMS_SAMPLE_NUM) / QC_Data[ch].RmsVac)) / 2;
         //---------------------------------------------
-        if(RmsVce == 0)
+        if(QC_Data[ch].RmsVce == 0)
         {
-            RmsVce = 1;
+            QC_Data[ch].RmsVce = 1;
         }
-        RmsVce = (RmsVce + ((RmsVceSum / VCE_RMS_SAMPLE_NUM) / RmsVce)) / 2;
+        QC_Data[ch].RmsVce = (QC_Data[ch].RmsVce + ((QC_Data[ch].RmsVceSum / VCE_RMS_SAMPLE_NUM) / QC_Data[ch].RmsVce)) / 2;
         //---------------------------------------------
-        if(RmsNtcCooler == 0)
+        if(QC_Data[ch].RmsNtcCooler == 0)
         {
-            RmsNtcCooler = 1;
+            QC_Data[ch].RmsNtcCooler = 1;
         }
-        RmsNtcCooler = (RmsNtcCooler + ((RmsNtcCoolerSum / COOLER_NTC_RMS_SAMPLE_NUM) / RmsNtcCooler)) / 2;
+        QC_Data[ch].RmsNtcCooler = (QC_Data[ch].RmsNtcCooler + ((QC_Data[ch].RmsNtcCoolerSum / COOLER_NTC_RMS_SAMPLE_NUM) / QC_Data[ch].RmsNtcCooler)) / 2;
         //---------------------------------------------
-        if(RmsNtcPlate == 0)
+        if(QC_Data[ch].RmsNtcPlate == 0)
         {
-            RmsNtcPlate = 1;
+            QC_Data[ch].RmsNtcPlate = 1;
         }
-        RmsNtcPlate = (RmsNtcPlate + ((RmsNtcPlateSum / PLATE_NTC_RMS_SAMPLE_NUM) / RmsNtcPlate)) / 2;
+        QC_Data[ch].RmsNtcPlate = (QC_Data[ch].RmsNtcPlate + ((QC_Data[ch].RmsNtcPlateSum / PLATE_NTC_RMS_SAMPLE_NUM) / QC_Data[ch].RmsNtcPlate)) / 2;
         //---------------------------------------------
-        RmsPower = CONVERT_POWER(RmsVac, RmsCurrent);
+        QC_Data[ch].RmsPower = CONVERT_POWER(QC_Data[ch].RmsVac, QC_Data[ch].RmsCurrent);
     }
     else
     {
-        RmsCalcTimer--;
+        QC_Data[ch].RmsCalcTimer--;
     }
     //=================================================
-    if(SetPower > ActivePower)
+    if(QC_Data[ch].SetPower > QC_Data[ch].ActivePower)
     {
-        ActivePower++;
+        QC_Data[ch].ActivePower++;
     }
-    else if(SetPower < ActivePower)
+    else if(QC_Data[ch].SetPower < QC_Data[ch].ActivePower)
     {
-        ActivePower--;
+        QC_Data[ch].ActivePower--;
     }
     //=================================================
-    if(RmsNtcCooler < COOLER_NTC_SHUTOFF_LIMIT)
+    if(QC_Data[ch].RmsNtcCooler < COOLER_NTC_SHUTOFF_LIMIT)
     {
-        RmsNtcCooler = 0;
+        QC_Data[ch].RmsNtcCooler = 0;
     }
-    PI_NTC_Cooler.limMax = ActivePower * (PI_MULT * 20 / 19);
-    AvailablePowerCooler = QC_PI_Interger_Update(&PI_NTC_Cooler, CONVERT_COOLER_NTC_POWER(RmsNtcCooler), RmsPower);
-    if(ActivePower > AvailablePowerCooler)
+    QC_Data[ch].PI_NTC_Cooler.limMax = QC_Data[ch].ActivePower * (PI_MULT * 20 / 19);
+    AvailablePowerCooler = QC_PI_Interger_Update(&QC_Data[ch].PI_NTC_Cooler, CONVERT_COOLER_NTC_POWER(QC_Data[ch].RmsNtcCooler), QC_Data[ch].RmsPower);
+    if(QC_Data[ch].ActivePower > AvailablePowerCooler)
     {
-        ActivePower = AvailablePowerCooler;
+        QC_Data[ch].ActivePower = AvailablePowerCooler;
     }
     //-----------------------------
-    if(RmsNtcPlate < PLATE_NTC_SHUTOFF_LIMIT)
+    if(QC_Data[ch].RmsNtcPlate < PLATE_NTC_SHUTOFF_LIMIT)
     {
-        RmsNtcPlate = 0;
+        QC_Data[ch].RmsNtcPlate = 0;
     }
-    PI_NTC_Plate.limMax = PI_NTC_Cooler.limMax;
-    AvailablePowerPlate = QC_PI_Interger_Update(&PI_NTC_Plate, CONVERT_PLATE_NTC_POWER(RmsNtcPlate), RmsPower);
-    if(ActivePower > AvailablePowerPlate)
+    QC_Data[ch].PI_NTC_Plate.limMax = QC_Data[ch].PI_NTC_Cooler.limMax;
+    AvailablePowerPlate = QC_PI_Interger_Update(&QC_Data[ch].PI_NTC_Plate, CONVERT_PLATE_NTC_POWER(QC_Data[ch].RmsNtcPlate), QC_Data[ch].RmsPower);
+    if(QC_Data[ch].ActivePower > AvailablePowerPlate)
     {
-        ActivePower = AvailablePowerPlate;
+        QC_Data[ch].ActivePower = AvailablePowerPlate;
     }
     //-----------------------------
-    *PulseWidth = QC_PI_Interger_Update(&PI_Isense, ActivePower, RmsPower);
+    *QC_Data[ch].PulseWidth = QC_PI_Interger_Update(&QC_Data[ch].PI_Isense, QC_Data[ch].ActivePower, QC_Data[ch].RmsPower);
     //=================================================
-    Adc_Index = ADC_ISENS;
-    //QC_ADC_Start(Adc_Index);
+    QC_Data[ch].Adc_Index = ADC_ISENS;
+    QC_Data[ch].QC_ADC_Start(QC_Data[ch].Adc_Index);
     //=================================================
+    QC_Data[ch].ActivePower += (ch * 100) + 1;// Coskun TEST
+    QC_Data[ch].SetPower += (ch * 100) + 1; // Coskun TEST
 }
 /******************************************************************/
 void QC_PulseFeedbackISR(void)
@@ -226,37 +203,37 @@ void QC_PulseFeedbackISR(void)
 
 }
 /******************************************************************/
-void QC_ADC_Result(uint16_t *adc)
+void QC_ADC_Result(uint16_t *adc, QC_Channel_t ch)
 {
-    switch(Adc_Index)
+    switch(QC_Data[ch].Adc_Index)
     {
         case ADC_ISENS:
-            RmsCurrentSum -= RmsCurrentSum / ISENSE_RMS_SAMPLE_NUM;
-            RmsCurrentSum += (*adc) * (*adc);
-            Adc_Index = ADC_VAC;
-            QC_ADC_Start(Adc_Index);
+            QC_Data[ch].RmsCurrentSum -= QC_Data[ch].RmsCurrentSum / ISENSE_RMS_SAMPLE_NUM;
+            QC_Data[ch].RmsCurrentSum += (*adc) * (*adc);
+            QC_Data[ch].Adc_Index = ADC_VAC;
+            QC_ADC_Start[ch](QC_Data[ch].Adc_Index);
             break;
         case ADC_VAC:
-            RmsVacSum -= RmsVacSum / VAC_RMS_SAMPLE_NUM;
-            RmsVacSum += (*adc) * (*adc);
-            Adc_Index = ADC_VCE;
-            QC_ADC_Start(Adc_Index);
+            QC_Data[ch].RmsVacSum -=  QC_Data[ch].RmsVacSum / VAC_RMS_SAMPLE_NUM;
+            QC_Data[ch].RmsVacSum += (*adc) * (*adc);
+            QC_Data[ch].Adc_Index = ADC_VCE;
+            QC_ADC_Start[ch](QC_Data[ch].Adc_Index);
             break;
         case ADC_VCE:
-            RmsVceSum -= RmsVceSum / VCE_RMS_SAMPLE_NUM;
-            RmsVceSum += (*adc) * (*adc);
-            Adc_Index = ADC_NTC_COOLER;
-            QC_ADC_Start(Adc_Index);
+            QC_Data[ch].RmsVceSum -= QC_Data[ch].RmsVceSum / VCE_RMS_SAMPLE_NUM;
+            QC_Data[ch].RmsVceSum += (*adc) * (*adc);
+            QC_Data[ch].Adc_Index = ADC_NTC_COOLER;
+            QC_ADC_Start[ch](QC_Data[ch].Adc_Index);
             break;
         case ADC_NTC_COOLER:
-            RmsNtcCoolerSum -= RmsNtcCoolerSum / COOLER_NTC_RMS_SAMPLE_NUM;
-            RmsNtcCoolerSum += (*adc) * (*adc);
-            Adc_Index = ADC_NTC_PLATE;
-            QC_ADC_Start(Adc_Index);
+            QC_Data[ch].RmsNtcCoolerSum -= QC_Data[ch].RmsNtcCoolerSum / COOLER_NTC_RMS_SAMPLE_NUM;
+            QC_Data[ch].RmsNtcCoolerSum += (*adc) * (*adc);
+            QC_Data[ch].Adc_Index = ADC_NTC_PLATE;
+            QC_ADC_Start[ch](QC_Data[ch].Adc_Index);
             break;
         case ADC_NTC_PLATE:
-            RmsNtcPlateSum -= RmsNtcPlateSum / PLATE_NTC_RMS_SAMPLE_NUM;
-            RmsNtcPlateSum += (*adc) * (*adc);
+            QC_Data[ch].RmsNtcPlateSum -= QC_Data[ch].RmsNtcPlateSum / PLATE_NTC_RMS_SAMPLE_NUM;
+            QC_Data[ch].RmsNtcPlateSum += (*adc) * (*adc);
             break;
     }
 }

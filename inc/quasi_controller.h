@@ -10,6 +10,7 @@
 #define QUASI_CONTROLLER
 
 #include <stdint.h>
+
 //---------------
 #define TICK_PERIOD             1e-3 /*1mS*/
 //---------------
@@ -33,6 +34,14 @@
 #define CONVERT_COOLER_NTC_POWER(x) (x * 1)
 #define CONVERT_PLATE_NTC_POWER(x) (x * 1)
 //---------------
+
+typedef enum
+{
+    CHA = 0,
+    CHB,
+    NUMBER_OF_CH
+} QC_Channel_t;
+
 typedef enum
 {
     ADC_ISENS,
@@ -53,12 +62,44 @@ typedef struct
     int32_t out;
 } PI_Controller;
 
+typedef struct
+{
+    void (*QC_ADC_Start)(ADC_t adc);
+    uint16_t *PulseWidth;
+    uint16_t **SetPower;
+    uint16_t **ActivePower;
+} QC_ControlStructure;
+
+typedef struct
+{
+    void (*QC_ADC_Start)(ADC_t adc);
+    ADC_t Adc_Index;
+    PI_Controller PI_Isense;
+    PI_Controller PI_NTC_Cooler;
+    PI_Controller PI_NTC_Plate;
+    uint16_t RmsCalcTimer;
+    uint32_t RmsCurrentSum;
+    uint32_t RmsVacSum;
+    uint32_t RmsVceSum;
+    uint32_t RmsNtcCoolerSum;
+    uint32_t RmsNtcPlateSum;
+    uint16_t RmsPower;
+    uint16_t RmsCurrent;
+    uint16_t RmsVac;
+    uint16_t RmsVce;
+    uint16_t RmsNtcCooler;
+    uint16_t RmsNtcPlate;
+    uint16_t *PulseWidth;
+    uint16_t SetPower;
+    uint16_t ActivePower;
+} QC_DataStructure;
+
 int32_t QC_PI_Interger_Update(PI_Controller *pi, int32_t setpoint, int32_t measurement);
 void QC_PulseFeedbackISR(void);
-void QC_SystemTickISR(void);
-extern void (* QC_ADC_Start)(ADC_t adc);
-void QC_ADC_Result(uint16_t *adc);
-void QC_Init(void);
+void QC_SystemTickISR(uint8_t ch);
+extern void (*QC_ADC_Start[NUMBER_OF_CH])(ADC_t adc);
+void QC_ADC_Result(uint16_t *adc, uint8_t ch);
+void QC_Init(QC_ControlStructure *control, QC_Channel_t ch);
 void QC_RunTime_Procces(void);
 
 #endif  //QUASI_CONTROLLER
