@@ -116,4 +116,10 @@
 #include <adc.h>
 #include <adc_callback.h>
 
+// From module: TC - Timer Counter (Callback APIs)
+#include <tc.h>
+#include <tc_interrupt.h>
+
+#include <events.h>
+
 #endif // ASF_H

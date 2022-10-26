@@ -8,12 +8,13 @@
 
 #include <asf.h>
 #include "define.h"
+#include "string.h"
 
 uint16_t tst_counter;
 
 struct extint_events extint_event_conf_chA;
 struct extint_events extint_event_conf_chB;
-//struct tc_module tc_instance;
+struct tc_module tc_instance;
 //struct tcc_module tcc_instance;
 static struct adc_module adc_instance;
 static struct adc_config conf_adc;
@@ -24,8 +25,18 @@ void DelayMs(volatile uint32_t ms);
 static void extint_A_callback(void) {}
 static void extint_B_callback(void) {}
 static void extint_HV_callback(void) {}
+static void ChB_Timeout(struct tc_module *const module);
+static void ChB_Callback(struct tc_module *const module);
 /**************************************/
 /**************************************/
+/**************************************/
+static void ChB_Timeout(struct tc_module *const module)
+{
+}
+/**************************************/
+static void ChB_Callback(struct tc_module *const module)// ChB period timer 3/4 ISR
+{
+}
 /**************************************/
 void DelayMs(volatile uint32_t ms)
 {
@@ -252,9 +263,68 @@ static void Extint_Init(void)
     NVIC_SetPriority(EIC_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_0); // very high prio.
 }
 /**************************************/
-static void Timer_Init(void)
+static void TimerB_Init(void)
 {
+    #define PWM_PERIOD_MAX    2500 
+    struct tc_config config_tc;
 
+    tc_get_config_defaults(&config_tc);
+    config_tc.clock_prescaler = TC_CLOCK_PRESCALER_DIV1;
+    config_tc.wave_generation = TC_WAVE_GENERATION_MATCH_PWM;
+    config_tc.counter_size    = TC_COUNTER_SIZE_16BIT;
+    config_tc.oneshot = false;
+    config_tc.run_in_standby           = true;
+    config_tc.waveform_invert_output   = TC_WAVEFORM_INVERT_OUTPUT_CHANNEL_1;
+    config_tc.pwm_channel[1].enabled   = true;
+    config_tc.pwm_channel[1].pin_mux   = MUX_PA23E_TC1_WO1;
+    config_tc.pwm_channel[1].pin_out   = PIN_PA23E_TC1_WO1;
+    config_tc.count_direction          = TC_COUNT_DIRECTION_UP;
+    config_tc.counter_16_bit.value     = 0;
+    config_tc.counter_16_bit.compare_capture_channel[1] = 0;
+    config_tc.counter_16_bit.compare_capture_channel[0] = PWM_PERIOD_MAX;
+    tc_init(&tc_instance, TC1, &config_tc);
+
+    tc_register_callback(&tc_instance, ChB_Timeout, TC_CALLBACK_CC_CHANNEL0);
+    tc_enable_callback(&tc_instance, TC_CALLBACK_CC_CHANNEL0);
+
+    tc_register_callback(&tc_instance, ChB_Callback, TC_CALLBACK_CC_CHANNEL1);
+    tc_enable_callback(&tc_instance, TC_CALLBACK_CC_CHANNEL1);
+
+    struct tc_events conf_tcev;
+
+    conf_tcev.event_action = TC_EVENT_ACTION_RETRIGGER;
+    conf_tcev.generate_event_on_compare_channel[0] = false;
+    conf_tcev.generate_event_on_compare_channel[1] = false;
+    conf_tcev.generate_event_on_overflow           = true;
+    conf_tcev.invert_event_input                   = false;
+    conf_tcev.on_event_perform_action              = true;
+
+    tc_enable_events(&tc_instance, &conf_tcev);
+
+    memset(&extint_event_conf_chB, 0, sizeof(struct extint_events));
+    extint_event_conf_chB.generate_event_on_detect[7] = true;
+    extint_enable_events(&extint_event_conf_chB);
+
+    struct events_config config;
+    events_get_config_defaults(&config);
+
+    struct events_resource event_res;
+
+    memset(&event_res, 0, sizeof(struct events_resource));
+
+    events_get_config_defaults(&config);
+    config.generator      = EVSYS_ID_GEN_EIC_EXTINT_7;  // sol P08 ex7
+    config.edge_detect    = EVENTS_EDGE_DETECT_NONE;
+    config.path           = EVENTS_PATH_ASYNCHRONOUS;
+    events_allocate(&event_res, &config);
+
+    events_attach_user(&event_res, EVSYS_ID_USER_TC1_EVU);
+
+    tc_start_counter(&tc_instance);
+
+    tc_enable(&tc_instance);
+
+    NVIC_SetPriority(TC1_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_0); // very high prio.
 }
 /**************************************/
 static void Adc_Init(void)
@@ -293,7 +363,7 @@ int main(void)
 
     Adc_Init();
 
-    Timer_Init();    
+    TimerB_Init();    
 
     SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 1000);
 

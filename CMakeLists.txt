@@ -36,6 +36,8 @@ set(SRC_FILES
         "sam0/drivers/adc/adc_sam_d_r_h/adc_callback.c"
         "sam0/drivers/extint/extint_sam_d_r_h/extint.c"
         "sam0/drivers/extint/extint_callback.c"    
+        "sam0/drivers/tc/tc_sam_d_r_h/tc.c"    
+        "sam0/drivers/tc/tc_interrupt.c"    
         #"sam0/drivers/system/system_sam_b.c"
         "sam0/drivers/wdt/wdt.c"
         #"sam0/drivers/uart/uart.c"
@@ -44,6 +46,7 @@ set(SRC_FILES
         "sam0/drivers/system/interrupt/system_interrupt.c"
         "sam0/drivers/system/pinmux/pinmux.c"
         "sam0/drivers/system/system.c"
+        "sam0/drivers/events/events_sam_d_r_h/events.c"
         "sam0/utils/cmsis/samd10/source/gcc/startup_samd10.c"
         "sam0/utils/cmsis/samd10/source/system_samd10.c"
         "sam0/utils/syscalls/gcc/syscalls.c"        
@@ -75,6 +78,9 @@ target_compile_definitions(${EXECUTABLE} PRIVATE
                 -D ADC_CALLBACK_MODE=true
                 -D USART_CALLBACK_MODE=true
                 -D EXTINT_CALLBACK_MODE=true
+                -D TCC_ASYNC=true
+                -D TC_ASYNC=true
+                -D EVENTS_INTERRUPT_HOOKS_MODE=true
 		-DCOMPILER_CLASSB_FLASH_END_ADDRES=${COMPILER_CLASSB_FLASH_END_ADDRES}   		
         )
 
@@ -107,6 +113,8 @@ target_include_directories(${EXECUTABLE} PRIVATE
         "sam0/drivers/adc"
         "sam0/drivers/extint"        
         "sam0/drivers/extint/module_config"        
+        "sam0/drivers/tc"
+        "sam0/drivers/events"
         "sam0/utils"
         "sam0/utils/stdio/stdio_serial"
         "sam0/utils/cmsis/samd10/include"
