@@ -10,12 +10,14 @@
 #include "define.h"
 #include "string.h"
 
+#define PWM_PERIOD_MAX    2500
+
 uint16_t tst_counter;
 
 struct extint_events extint_event_conf_chA;
 struct extint_events extint_event_conf_chB;
 struct tc_module tc_instance;
-//struct tcc_module tcc_instance;
+struct tcc_module tcc_instance;
 static struct adc_module adc_instance;
 static struct adc_config conf_adc;
 
@@ -25,10 +27,20 @@ void DelayMs(volatile uint32_t ms);
 static void extint_A_callback(void) {}
 static void extint_B_callback(void) {}
 static void extint_HV_callback(void) {}
+static void ChA_Timeout(struct tcc_module *const module);
+static void ChA_Callback(struct tcc_module *const module);
 static void ChB_Timeout(struct tc_module *const module);
 static void ChB_Callback(struct tc_module *const module);
 /**************************************/
 /**************************************/
+/**************************************/
+static void ChA_Timeout(struct tcc_module *const module)
+{
+}
+/**************************************/
+static void ChA_Callback(struct tcc_module *const module)// ChB period timer 3/4 ISR
+{
+}
 /**************************************/
 static void ChB_Timeout(struct tc_module *const module)
 {
@@ -115,9 +127,9 @@ static void adc_complete_callback(struct adc_module *const module)
     // {
     //     adc_set_gain(&adc_instance, ADC_GAIN_FACTOR_1X);
     // }
-     adc_read_buffer_job(&adc_instance, &raw_result, 1);
+    adc_read_buffer_job(&adc_instance, &raw_result, 1);
 
-     raw_result++;
+    raw_result++;
     // //----------------------------
     // switch(LastReadADC)
     // {
@@ -161,7 +173,7 @@ void EIC_Handler(void)
     else if(EIC->INTFLAG.reg & (0x1 << 7)) // ChB Falling Trig Pin ISR
     {
         EIC->INTFLAG.reg = (0x1 << 7);
-       // ChB_FB_ISR();
+        // ChB_FB_ISR();
     }
     else if(EIC->INTFLAG.reg & (0x1 << 6)) // High Voltage Trig Pin ISR
     {
@@ -263,9 +275,76 @@ static void Extint_Init(void)
     NVIC_SetPriority(EIC_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_0); // very high prio.
 }
 /**************************************/
+static void TimerA_Init(void)
+{
+    struct tcc_config config_tcc;
+
+    tcc_reset(&tcc_instance);
+    tcc_get_config_defaults(&config_tcc, TCC0);
+    config_tcc.counter.clock_source = GCLK_GENERATOR_0;
+    config_tcc.counter.oneshot = false;
+    config_tcc.double_buffering_enabled  = false;
+    config_tcc.compare.wave_polarity[0] = TCC_WAVE_POLARITY_0;
+    config_tcc.compare.wave_polarity[1] = TCC_WAVE_POLARITY_1;
+    config_tcc.compare.wave_polarity[2] = TCC_WAVE_POLARITY_0;
+    config_tcc.compare.wave_polarity[3] = TCC_WAVE_POLARITY_0;
+    config_tcc.counter.clock_prescaler = TCC_CLOCK_PRESCALER_DIV1;
+    config_tcc.counter.period = PWM_PERIOD_MAX;
+    config_tcc.compare.match[TCC_MATCH_CAPTURE_CHANNEL_0] = 0;
+    config_tcc.compare.match[TCC_MATCH_CAPTURE_CHANNEL_1] = 1;
+    config_tcc.compare.match[TCC_MATCH_CAPTURE_CHANNEL_2] = 0;
+    config_tcc.compare.match[TCC_MATCH_CAPTURE_CHANNEL_3] = 0;
+    config_tcc.compare.wave_generation = TCC_WAVE_GENERATION_SINGLE_SLOPE_PWM;
+    config_tcc.compare.channel_function[TCC_MATCH_CAPTURE_CHANNEL_0] = TCC_CHANNEL_FUNCTION_COMPARE;
+    config_tcc.pins.enable_wave_out_pin[TCC_MATCH_CAPTURE_CHANNEL_0] = false;
+    config_tcc.compare.channel_function[TCC_MATCH_CAPTURE_CHANNEL_1] = TCC_CHANNEL_FUNCTION_COMPARE;
+    config_tcc.pins.enable_wave_out_pin[TCC_MATCH_CAPTURE_CHANNEL_1] = true;
+
+    config_tcc.pins.wave_out_pin[1] = PIN_PA25F_TCC0_WO5;
+    config_tcc.pins.wave_out_pin_mux[1] = MUX_PA25F_TCC0_WO5;
+
+    tcc_init(&tcc_instance, TCC0, &config_tcc);
+
+    tcc_register_callback(&tcc_instance, ChA_Timeout, TCC_CALLBACK_OVERFLOW);
+    tcc_enable_callback(&tcc_instance, TCC_CALLBACK_OVERFLOW);
+
+    tcc_register_callback(&tcc_instance, ChA_Callback, TCC_CALLBACK_CHANNEL_2);
+    tcc_enable_callback(&tcc_instance, TCC_CALLBACK_CHANNEL_2);
+
+    struct tcc_events tcc_events =
+    {
+        .on_input_event_perform_action[0] = true,
+        .input_config[0].modify_action = true,
+        .input_config[0].action = TCC_EVENT_ACTION_RETRIGGER
+    };
+    tcc_enable_events(&tcc_instance, &tcc_events);
+
+    memset(&extint_event_conf_chA, 0, sizeof(struct extint_events));
+    extint_event_conf_chA.generate_event_on_detect[4] = true;
+    extint_enable_events(&extint_event_conf_chA);
+
+    struct events_config config;
+    events_get_config_defaults(&config);
+
+    struct events_resource event_res;
+
+    memset(&event_res, 0, sizeof(struct events_resource));
+
+    events_get_config_defaults(&config);
+    config.generator      = EVSYS_ID_GEN_EIC_EXTINT_4; // sag PA25 ex4
+    config.edge_detect    = EVENTS_EDGE_DETECT_NONE;
+    config.path           = EVENTS_PATH_ASYNCHRONOUS;
+    events_allocate(&event_res, &config);
+
+    events_attach_user(&event_res, EVSYS_ID_USER_TCC0_EV_0);
+
+    tcc_enable(&tcc_instance);
+
+    NVIC_SetPriority(TCC0_IRQn, SYSTEM_INTERRUPT_PRIORITY_LEVEL_0); // very high prio.
+}
+/**************************************/
 static void TimerB_Init(void)
 {
-    #define PWM_PERIOD_MAX    2500 
     struct tc_config config_tc;
 
     tc_get_config_defaults(&config_tc);
@@ -353,7 +432,7 @@ int main(void)
 
     WDT_Init();
 
-    system_init();    
+    system_init();
 
     GPIO_Init();
 
@@ -363,7 +442,9 @@ int main(void)
 
     Adc_Init();
 
-    TimerB_Init();    
+    TimerA_Init();
+
+    TimerB_Init();
 
     SysTick_Config(system_gclk_gen_get_hz(GCLK_GENERATOR_0) / 1000);
 

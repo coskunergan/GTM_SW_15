@@ -14,6 +14,7 @@
 
 #include "modbus\include\mb.h"
 #include "modbus\include\mbport.h"
+#include "usart.h"
 
 static uint8_t rx_byte;
 static uint8_t rx_temp;
@@ -63,48 +64,77 @@ uint8_t Modbus_Hw_GetByte(void)
 /*********************************************************/
 void Modbus_Hw_Init(uint8_t port, uint32_t baudrate, uint8_t databit, uint8_t parity)
 {
-    struct usart_config usart_conf;
-
     if(port == 1)
     {
-        usart_get_config_defaults(&usart_conf);
-        switch(parity)
-        {
-            default:
-            case MB_PAR_NONE:
-                usart_conf.parity = USART_PARITY_NONE;
-                break;
-            case MB_PAR_ODD:
-                usart_conf.parity = USART_PARITY_ODD;
-                break;
-            case MB_PAR_EVEN:
-                usart_conf.parity = USART_PARITY_EVEN;
-                break;
-        }
-        switch(databit)
-        {
-            case 7:
-                usart_conf.character_size = USART_CHARACTER_SIZE_7BIT;
-                usart_conf.stopbits = USART_STOPBITS_2;
-                break;
-            default:
-            case 8:
-                usart_conf.character_size = USART_CHARACTER_SIZE_8BIT;
-                usart_conf.stopbits = USART_STOPBITS_1;
-                break;
-            case 9:
-                usart_conf.character_size = USART_CHARACTER_SIZE_9BIT;
-                usart_conf.stopbits = USART_STOPBITS_1;
-                break;
-        }
-        usart_conf.mux_setting = CONF_STDIO_MUX_SETTING;
-        usart_conf.pinmux_pad0 = CONF_STDIO_PINMUX_PAD0;
-        usart_conf.pinmux_pad1 = CONF_STDIO_PINMUX_PAD1;
-        usart_conf.pinmux_pad2 = CONF_STDIO_PINMUX_PAD2;
-        usart_conf.pinmux_pad3 = CONF_STDIO_PINMUX_PAD3;
-        usart_conf.baudrate    = baudrate;
+        // struct usart_config usart_conf;
+        // usart_get_config_defaults(&usart_conf);
+        // switch(parity)
+        // {
+        //     default:
+        //     case MB_PAR_NONE:
+        //         usart_conf.parity = USART_PARITY_NONE;
+        //         break;
+        //     case MB_PAR_ODD:
+        //         usart_conf.parity = USART_PARITY_ODD;
+        //         break;
+        //     case MB_PAR_EVEN:
+        //         usart_conf.parity = USART_PARITY_EVEN;
+        //         break;
+        // }
+        // switch(databit)
+        // {
+        //     case 7:
+        //         usart_conf.character_size = USART_CHARACTER_SIZE_7BIT;
+        //         usart_conf.stopbits = USART_STOPBITS_2;
+        //         break;
+        //     default:
+        //     case 8:
+        //         usart_conf.character_size = USART_CHARACTER_SIZE_8BIT;
+        //         usart_conf.stopbits = USART_STOPBITS_1;
+        //         break;
+        //     case 9:
+        //         usart_conf.character_size = USART_CHARACTER_SIZE_9BIT;
+        //         usart_conf.stopbits = USART_STOPBITS_1;
+        //         break;
+        // }
+        // usart_conf.mux_setting = CONF_STDIO_MUX_SETTING;
+        // usart_conf.pinmux_pad0 = CONF_STDIO_PINMUX_PAD0;
+        // usart_conf.pinmux_pad1 = CONF_STDIO_PINMUX_PAD1;
+        // usart_conf.pinmux_pad2 = CONF_STDIO_PINMUX_PAD2;
+        // usart_conf.pinmux_pad3 = CONF_STDIO_PINMUX_PAD3;
+        // usart_conf.baudrate    = baudrate;
 
-        usart_serial_init(&cdc_uart_module, CONF_STDIO_USART_MODULE, &usart_conf);
+        // usart_serial_init(&cdc_uart_module, CONF_STDIO_USART_MODULE, &usart_conf);
+
+        // ------------------- buradan aşağıdaki ayarlar optimizasyon için yukarıdaki kodlar yerine yazılmıştır !!
+        cdc_uart_module.hw = CONF_STDIO_USART_MODULE;
+        cdc_uart_module.character_size = USART_CHARACTER_SIZE_8BIT;
+        cdc_uart_module.receiver_enabled = true;
+        cdc_uart_module.transmitter_enabled = true;
+        (PORT->Group[0]).PMUX[15].reg = 0x22;
+        (PORT->Group[0]).PINCFG[30].reg = 0x3;
+        (PORT->Group[0]).PINCFG[31].reg = 0x3;
+        GCLK->CLKCTRL.reg |= 0x400A;
+        PM->APBCMASK.reg |= 0x8;
+        cdc_uart_module.hw->USART.CTRLA.reg = 0x41100044;
+        cdc_uart_module.hw->USART.CTRLB.reg = 0x00030000;
+        cdc_uart_module.hw->USART.BAUD.reg = 0xFCB9;
+        cdc_uart_module.callback[0]            = NULL;
+        cdc_uart_module.callback[1]            = NULL;
+        cdc_uart_module.callback[2]            = NULL;
+        cdc_uart_module.callback[3]            = NULL;
+        cdc_uart_module.tx_buffer_ptr              = NULL;
+        cdc_uart_module.rx_buffer_ptr              = NULL;
+        cdc_uart_module.remaining_tx_buffer_length = 0x0000;
+        cdc_uart_module.remaining_rx_buffer_length = 0x0000;
+        cdc_uart_module.callback_reg_mask          = 0x00;
+        cdc_uart_module.callback_enable_mask       = 0x00;
+        cdc_uart_module.rx_status                  = STATUS_OK;
+        cdc_uart_module.tx_status                  = STATUS_OK;
+        uint8_t instance_index = _sercom_get_sercom_inst_index(cdc_uart_module.hw);
+        _sercom_set_handler(instance_index, _usart_interrupt_handler);
+        _sercom_instances[instance_index] = &cdc_uart_module;
+        // ------------------- buradan yukarıdaki ayarlar optimizasyon için yukarıdaki kodlar yerine yazılmıştır !!
 
         usart_enable(&cdc_uart_module);
 

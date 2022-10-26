@@ -52,7 +52,7 @@
 #define MB_FALSE                                   0
 #endif
 
-#define MB_PORT_HAS_CLOSE	                    1
+#define MB_PORT_HAS_CLOSE	                       0
 
 /* ----------------------- Prototypes ---------------------------------------*/
 void vMBPortSetWithinException(uint8_t bInException);

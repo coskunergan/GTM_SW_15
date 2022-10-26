@@ -17,7 +17,7 @@
         "serialNumber": "", //If you have more than one J-Link probe, add the serial number here.
         //"jlinkscript":"${workspaceRoot}/BSP/SEGGER/K66FN2M0_emPower/Setup/Kinetis_K66_Target.js",
         "runToMain": true,
-        "svdFile": "${workspaceRoot}/library/svd/ATSAMD10D14AS.svd" 
+        "svdFile": "${workspaceRoot}/sam0/utils/linker_scripts/samd10/gcc/samd10d14as.svd" 
         },
         {
           "name": "J-Link attach",
@@ -29,7 +29,7 @@
           "servertype": "jlink",
           "device": "ATSAMD10D14AS",
           "interface": "swd",
-          "svdFile": "${workspaceRoot}/library/svd/ATSAMD10D14AS.svd" 
+          "svdFile": "${workspaceRoot}/sam0/utils/linker_scripts/samd10/gcc/samd10d14as.svd" 
         }
       ]
     }
