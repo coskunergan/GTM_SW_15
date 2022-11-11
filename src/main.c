@@ -466,7 +466,7 @@ int main(void)
 
     Extint_Init(); // %2 MEM
 
-    Adc_Init();    // %10 MEM
+    Adc_Init();    // %11 MEM
 
     TimerA_Init(); // %13 MEM
 

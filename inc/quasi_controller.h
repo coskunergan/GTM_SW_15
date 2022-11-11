@@ -64,25 +64,20 @@ typedef struct
 
 typedef struct
 {
-    void (*QC_ADC_Start)(ADC_t adc);
     uint16_t *PulseWidth;
     uint16_t **SetPower;
     uint16_t **ActivePower;
+    void (*QC_ADC_Start)(ADC_t adc);
 } QC_ControlStructure;
 
 typedef struct
 {
-    void (*QC_ADC_Start)(ADC_t adc);
-    ADC_t Adc_Index;
-    PI_Controller PI_Isense;
-    PI_Controller PI_NTC_Cooler;
-    PI_Controller PI_NTC_Plate;
-    uint16_t RmsCalcTimer;
     uint32_t RmsCurrentSum;
     uint32_t RmsVacSum;
     uint32_t RmsVceSum;
     uint32_t RmsNtcCoolerSum;
     uint32_t RmsNtcPlateSum;
+    uint16_t RmsCalcTimer;
     uint16_t RmsPower;
     uint16_t RmsCurrent;
     uint16_t RmsVac;
@@ -92,6 +87,11 @@ typedef struct
     uint16_t *PulseWidth;
     uint16_t SetPower;
     uint16_t ActivePower;
+    void (*QC_ADC_Start)(ADC_t adc);
+    ADC_t Adc_Index;
+    PI_Controller PI_Isense;
+    PI_Controller PI_NTC_Cooler;
+    PI_Controller PI_NTC_Plate;
 } QC_DataStructure;
 
 int32_t QC_PI_Interger_Update(PI_Controller *pi, int32_t setpoint, int32_t measurement);
